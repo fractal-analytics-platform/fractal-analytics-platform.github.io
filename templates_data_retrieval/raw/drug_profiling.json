@@ -1,10 +1,10 @@
 {
   "name": "Drug profiling benchmark",
-  "version": 1,
-  "description": "Workflow for drug profiling in 2D from PerkinElmer Operetta microscope. Segmentation via Cellpose SAM isn't optimized yet => may not segment all objects optimally (e.g. oversegments nuclei in regions with increased background). Based on https://zenodo.org/records/18506825",
+  "version": 3,
+  "description": "Workflow for drug profiling in 2D from PerkinElmer Operetta microscope. Based on https://zenodo.org/records/18506825",
   "data": {
-    "name": "Drug profiling benchmark",
-    "description": "Workflow for drug profiling in 2D from PerkinElmer Operetta microscope. Segmentation via Cellpose SAM isn't optimized yet => may not segment all objects optimally (e.g. oversegments nuclei in regions with increased background). Based on https://zenodo.org/records/18506825",
+    "name": "10x-benchmark-new-converter",
+    "description": "Workflow for drug profiling in 2D from PerkinElmer Operetta microscope. Based on https://zenodo.org/records/18506825",
     "task_list": [
       {
         "meta_non_parallel": {
@@ -19,19 +19,32 @@
           "overwrite": "Overwrite",
           "acquisitions": [
             {
+              "path": null,
               "advanced": {
-                "stage_corrections": {
+                "axes": null,
+                "filters": [],
+                "channels": null,
+                "data_type": "autodetect",
+                "pixel_info": null,
+                "stage_orientation": {
                   "flip_x": false,
                   "flip_y": false,
                   "swap_xy": false
-                }
+                },
+                "condition_table_path": null
               },
-              "plate_name": "benchmark_plate",
+              "plate_name": null,
               "acquisition_id": 0
             }
           ],
           "converter_options": {
-            "tiling_mode": "Auto",
+            "grouping": {
+              "mode": "Mosaic",
+              "tiling_strategy": {
+                "mode": "Auto",
+                "tolerance": 1
+              }
+            },
             "writer_mode": "By FOV",
             "omezarr_options": {
               "chunks": {
@@ -41,86 +54,89 @@
                 "z_chunk": 10,
                 "xy_scaling": "1"
               },
-              "num_levels": 5,
+              "levels": {
+                "mode": "Number of Levels",
+                "num_levels": 5
+              },
+              "shards": {
+                "mode": "None"
+              },
               "ngff_version": "0.4",
               "table_backend": "csv"
             },
-            "tiling_tolerance": 0,
-            "temp_json_options": {
-              "temp_url": "{zarr_dir}/_tmp_json"
+            "runtime_settings": {
+              "dask_scheduler": {
+                "mode": "Default"
+              },
+              "use_zarrs_codec": false,
+              "temp_json_options": {
+                "temp_url": "{zarr_dir}/_tmp_json",
+                "serialization": "Auto",
+                "max_in_memory_bytes": 10485760
+              }
             },
-            "alignment_correction": {
-              "align_t": false,
-              "align_z": false,
-              "align_xy": false
+            "stage_position_corrections": {
+              "remove_t_offset": "Global",
+              "remove_z_offset": "Global",
+              "reindex_channels": true,
+              "remove_xy_jitter": true,
+              "remove_xy_offset": "Global"
             }
           }
         },
         "args_parallel": null,
         "type_filters": {},
-        "description": "Example input data available at https://zenodo.org/records/18506825",
+        "description": "Needs to get the data input (in Acquisitions > OperettaAcquisitionModel > Path) & the condition table (in Acquisitions > OperettaAcquisitionModel > Advanced > Condition Table Path)  Benchmark data is available at https://zenodo.org/records/18506825",
         "alias": null,
         "task": {
           "pkg_name": "fractal-uzh-converters",
-          "version": "0.4.2",
-          "name": "Convert Operetta Plate to OME-Zarr"
+          "version": "0.8.0b3",
+          "name": "Convert Revvity Operetta Plate to OME-Zarr"
         }
       },
       {
         "meta_non_parallel": null,
         "meta_parallel": {
           "cpus_per_task": 1,
-          "mem": 4000,
-          "needs_gpu": true
+          "mem": 3500,
+          "needs_gpu": false
         },
         "args_non_parallel": null,
         "args_parallel": {
-          "channels": {
-            "mode": "label",
-            "identifiers": [
-              "Fluorescein (FITC)"
-            ],
-            "skip_if_missing": false
+          "scale": 1,
+          "channel": {
+            "mode": "wavelength_id",
+            "identifier": "525"
           },
           "overwrite": true,
           "label_name": "nuclei",
-          "advanced_parameters": {
-            "bsize": 256,
-            "do_3D": true,
-            "invert": false,
-            "augment": false,
-            "verbose": false,
-            "min_size": 15,
-            "resample": true,
-            "batch_size": 8,
-            "tile_overlap": 0.1,
-            "flow3D_smooth": 0,
-            "normalization": {
-              "mode": "default"
-            },
-            "flow_threshold": 0.4,
-            "stitch_threshold": 0,
-            "max_size_fraction": 0.4,
-            "cellprob_threshold": 0
+          "level_path": null,
+          "nms_thresh": null,
+          "prob_thresh": null,
+          "stardist_model": "2D_versatile_fluo",
+          "pre_post_process": {
+            "pre_process": [],
+            "post_process": []
           },
-          "iterator_configuration": {
-            "roi_table": "FOV_ROI_table"
-          },
+          "custom_model_path": null,
+          "normalize_perc_low": 1,
+          "normalize_perc_high": 99.8,
+          "iterator_configuration": null,
           "create_masking_roi_table": {
             "mode": "Skip Creating Masking ROI Table"
           }
         },
         "type_filters": {},
-        "description": "May need either a retrained network or some hyperparameter tuning to ensure it segments all objects reliably. It currently oversegments nuclei in some regions with increased background. Also, Cellpose SAM runs ~100x faster on a GPU compared to on CPU on these 2D images",
+        "description": null,
         "alias": null,
         "task": {
-          "pkg_name": "fractal-cellpose-sam-task",
-          "version": "0.2.0",
-          "name": "Cellpose SAM Segmentation"
+          "pkg_name": "fractal-stardist-segmentation-task",
+          "version": "0.1.1",
+          "name": "StarDist Segmentation"
         }
       },
       {
-        "meta_non_parallel": {},
+        "meta_non_parallel": null,
         "meta_parallel": {
           "cpus_per_task": 1,
           "mem": 4000
@@ -133,11 +149,12 @@
               "include_convex_hull_properties": false
             },
             {
-              "type": "IntensityFeatures"
+              "type": "IntensityFeatures",
+              "channels": null
             }
           ],
-          "overwrite": true,
-          "input_roi_table": "FOV_ROI_table",
+          "overwrite": false,
+          "input_roi_table": null,
           "advanced_options": {
             "use_cache": true,
             "level_path": null,
@@ -145,14 +162,14 @@
             "table_backend": "parquet"
           },
           "input_label_name": "nuclei",
-          "output_table_name": "region_props_features"
+          "output_table_name": "regionprops"
         },
         "type_filters": {},
         "description": null,
         "alias": null,
         "task": {
           "pkg_name": "fractal-tasks-core",
-          "version": "2.0.0",
+          "version": "2.1.0",
           "name": "Measure Features"
         }
       }
